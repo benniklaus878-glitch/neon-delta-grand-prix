@@ -1,10 +1,11 @@
-// Deterministic seeded RNG (mulberry32) so staged screenshots and races repeat exactly.
-export function makeRng(seed) {
-  let a = seed >>> 0;
-  return function rng() {
-    a |= 0; a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+// Small seeded random source (xorshift32). Same seed, same race, every time:
+// the staged screenshots and the trackside decoration depend on it.
+export function rng32(seed) {
+  let s = ((seed * 2654435761) >>> 0) || 1;
+  return function next() {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
   };
 }

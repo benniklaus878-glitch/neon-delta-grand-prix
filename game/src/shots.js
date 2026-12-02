@@ -1,40 +1,46 @@
-// Staged screenshot scenes behind ?shot=start|play|finish&seed=N.
-// Each scene runs the real fixed-step simulation forward: start shows the title
-// over the grid; play runs ~38 s of autopilot racing; finish places the player
-// on the last lap near the line and lets the autopilot cross it for real.
-import { STEP, TOTAL_LAPS } from './config.js';
-import { SCREEN_FINISH, SCREEN_RACE } from './world.js';
+// Screenshot staging for ?shot=start|play|finish&seed=N.
+// No faked frames: every scene steps the real simulation forward with the
+// autopilot driving, so what renders is what a player would reach.
+import { STEP_S } from './config.js';
+import { SCREEN_FINISH, SCREEN_TITLE } from './world.js';
+
+function runSeconds(world, seconds) {
+  const steps = Math.round(seconds / STEP_S);
+  for (let i = 0; i < steps; i += 1) world.step(STEP_S, world.autoDrive());
+}
 
 export function stageShot(name, world) {
   if (name === 'play') {
-    world.startRace(); world.countdown = 0;
-    for (let i = 0; i < 38 / STEP; i += 1) world.step(STEP, world.playerAuto());
+    world.startRace();
+    world.countdown = 0;
+    runSeconds(world, 34);
     return;
   }
   if (name === 'finish') {
-    world.startRace(); world.countdown = 0;
-    // Run most of a race, then put the player on the final lap just before the
-    // line with a genuine checkpoint pass, and drive the crossing for real.
-    for (let i = 0; i < 30 / STEP; i += 1) world.step(STEP, world.playerAuto());
-    const s = world.centre.samples; const n = s.length;
-    const mid = s[Math.floor(n * 0.5)];
-    world.player.x = mid.x; world.player.y = mid.y; world.player.near = Math.floor(n * 0.5);
-    world.step(STEP, world.playerAuto());
-    const near = s[Math.floor(n * 0.93)];
-    world.player.x = near.x; world.player.y = near.y;
-    world.player.angle = Math.atan2(near.ty, near.tx);
-    world.player.near = Math.floor(n * 0.93); world.player.lastNear = Math.floor(n * 0.93);
-    world.player.checkpoint = true;
-    world.player.lap = TOTAL_LAPS; world.player.speed = 330;
-    world.player.lastCross = 0;
-    // Present a coherent race clock: two ~63 s laps already done.
-    world.time = 126.8; world.lapStart = 126.8 - 61.5; world.bestLap = 62.7; world.lastLap = 63.9;
-    for (let i = 0; i < 40 / STEP && world.screen !== SCREEN_FINISH; i += 1) {
-      world.step(STEP, world.playerAuto());
+    world.startRace();
+    world.countdown = 0;
+    runSeconds(world, 24);
+    // Put the player a few samples short of the line on the last lap, with
+    // the race clock showing two completed laps, and drive the crossing.
+    const samples = world.centre.samples;
+    const n = samples.length;
+    const idx = n - 12;
+    const spot = samples[idx];
+    world.player.x = spot.x;
+    world.player.y = spot.y;
+    world.player.heading = Math.atan2(spot.ty, spot.tx);
+    world.player.idx = idx;
+    world.player.prog = 2 * n + idx;
+    world.player.lap = 3;
+    world.player.speed = 315;
+    world.time = 121.4;
+    world.lapStart = 121.4 - 59.8;
+    world.bestLap = 60.9;
+    world.lastLap = 61.7;
+    for (let i = 0; i < Math.round(20 / STEP_S) && world.screen !== SCREEN_FINISH; i += 1) {
+      world.step(STEP_S, world.autoDrive());
     }
     return;
   }
-  // start: title screen over the staged grid (default).
-  world.screen = 'title';
+  world.screen = SCREEN_TITLE;
 }
-export { SCREEN_RACE };
