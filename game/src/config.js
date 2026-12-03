@@ -30,3 +30,8 @@ export const PAINT = {
   player: '#22d3ee',
   rivals: ['#f472b6', '#fbbf24', '#34d399'],
 };
+
+// Every car has a name tag over it and its own silhouette (shape index):
+// 0 sleek arrow (player), 1 big-wing, 2 wide-body, 3 short hatch.
+export const RACER_NAMES = ['YOU', 'VEX', 'MIRA', 'OTTO'];
+export const RACER_PACES = [0.95, 0.97, 0.99];

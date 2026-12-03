@@ -43,6 +43,11 @@ function engineNote(ratio) {
   }
 }
 
+canvas.addEventListener('click', () => {
+  if (world.screen === 'title') world.startRace();
+  else if (world.screen === 'finish') { world.reset(); world.startRace(); }
+});
+
 const shot = query.get('shot');
 if (shot) {
   stageShot(shot, world);
@@ -57,6 +62,7 @@ if (shot) {
       if (keys.consume('Enter') && world.screen === 'title') world.startRace();
       if (keys.consume('KeyR')) { world.reset(); world.startRace(); }
       if (keys.consume('KeyM')) muted = !muted;
+      if (keys.consume('KeyV')) world.overview = !world.overview;
       world.step(STEP_S, keys.drive());
       banked -= STEP_S;
     }
